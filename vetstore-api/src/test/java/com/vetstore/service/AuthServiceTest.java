@@ -63,7 +63,7 @@ class AuthServiceTest {
         authService = new AuthService(userRepository, roleRepository, userRoleRepository, authenticationManager, jwtService, passwordEncoder);
     }
 
-    // ÄÄƒng kÃ½ thÃ nh cÃ´ng
+    // Đăng ký thành công
     @Test
     void register_success() {
         RegisterRequest request = createRegisterRequest();
@@ -96,7 +96,7 @@ class AuthServiceTest {
         verify(userRoleRepository).save(any(UserRole.class));
     }
 
-    // ÄÄƒng kÃ½ tháº¥t báº¡i do username Ä‘Ã£ tá»“n táº¡i
+    // Đăng ký thất bại do username đã tồn tại
     @Test
     void register_duplicateUsername_shouldThrowConflict() {
         RegisterRequest request = createRegisterRequest();
@@ -105,12 +105,12 @@ class AuthServiceTest {
 
         ConflictException exception = assertThrows(ConflictException.class, () -> authService.register(request));
 
-        assertEquals("Username Ä‘Ã£ tá»“n táº¡i", exception.getMessage());
+        assertEquals("Username đã tồn tại", exception.getMessage());
 
         verify(userRepository, never()).save(any(User.class));
     }
 
-    // ÄÄƒng kÃ½ tháº¥t báº¡i do email Ä‘Ã£ tá»“n táº¡i
+    // Đăng ký thất bại do email đã tồn tại
     @Test
     void register_duplicateEmail_shouldThrowConflict() {
         RegisterRequest request = createRegisterRequest();
@@ -120,12 +120,12 @@ class AuthServiceTest {
 
         ConflictException exception = assertThrows(ConflictException.class, () -> authService.register(request));
 
-        assertEquals("Email Ä‘Ã£ tá»“n táº¡i", exception.getMessage());
+        assertEquals("Email đã tồn tại", exception.getMessage());
 
         verify(userRepository, never()).save(any(User.class));
     }
 
-    // ÄÄƒng nháº­p thÃ nh cÃ´ng
+    // Đăng nhập thành công
     @Test
     void login_success() {
         LoginRequest request = new LoginRequest();
@@ -169,7 +169,7 @@ class AuthServiceTest {
         assertTrue(response.getPermissions().contains("CREATE_SPORT"));
     }
 
-    // ÄÄƒng nháº­p tháº¥t báº¡i do sai tÃ i khoáº£n hoáº·c máº­t kháº©u
+    // Đăng nhập thất bại do sai tài khoản hoặc mật khẩu
     @Test
     void login_badCredentials_shouldThrowException() {
         LoginRequest request = new LoginRequest();

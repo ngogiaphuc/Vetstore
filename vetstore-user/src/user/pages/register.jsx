@@ -36,10 +36,12 @@ export default function UserRegisterPage() {
       navigate('/login');
     } catch (error) {
       console.error('Lỗi đăng ký:', error);
+      const fieldErrors = error.response?.data?.errors;
       const errorMsg =
+        (fieldErrors && Object.values(fieldErrors).join('\n')) ||
         error.response?.data?.message ||
         (typeof error.response?.data === 'string' ? error.response.data : null) ||
-        'Đăng ký không thành công, vui lòng kiểm tra lại thông tin!';
+        'Không thể kết nối tới máy chủ. Vui lòng kiểm tra backend và thử lại.';
 
       Swal.fire({
         icon: 'error',
@@ -97,10 +99,14 @@ export default function UserRegisterPage() {
               <Label className="text-xs font-semibold">Tên đăng nhập (Username) *</Label>
               <Input
                 type="text"
-                placeholder="nguyenvana"
+                placeholder="4–50 ký tự, chỉ gồm chữ không dấu và số"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="bg-background text-sm rounded-xl"
+                minLength={4}
+                maxLength={50}
+                pattern="[A-Za-z0-9]+"
+                title="Tên đăng nhập gồm 4–50 chữ cái không dấu hoặc chữ số."
                 required
               />
             </div>
@@ -122,10 +128,11 @@ export default function UserRegisterPage() {
               <div className="relative">
                 <Input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Tối thiểu 8 ký tự"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="bg-background text-sm pr-9 rounded-xl"
+                  minLength={8}
                   required
                 />
                 <button

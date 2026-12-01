@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponse(
                         HttpStatus.UNAUTHORIZED.value(),
-                        "Username hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c"
+                        "Username hoặc mật khẩu không chính xác"
                 ));
     }
 
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponse(
                         HttpStatus.UNAUTHORIZED.value(),
-                        "TÃ i khoáº£n hiá»‡n khÃ´ng thá»ƒ Ä‘Äƒng nháº­p"
+                        "Tài khoản hiện không thể đăng nhập"
                 ));
     }
 
@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
                 .badRequest()
                 .body(new ErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
-                        "Dá»¯ liá»‡u khÃ´ng há»£p lá»‡",
+                        "Dữ liệu không hợp lệ",
                         errors
                 ));
     }
@@ -83,7 +83,7 @@ public class GlobalExceptionHandler {
                 .badRequest()
                 .body(new ErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
-                        "Dá»¯ liá»‡u khÃ´ng há»£p lá»‡",
+                        "Dữ liệu không hợp lệ",
                         errors
                 ));
     }
@@ -95,7 +95,7 @@ public class GlobalExceptionHandler {
                 .badRequest()
                 .body(new ErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
-                        "Dá»¯ liá»‡u JSON gá»­i lÃªn khÃ´ng Ä‘Ãºng Ä‘á»‹nh dáº¡ng"
+                        "Dữ liệu JSON gửi lên không đúng định dạng"
                 ));
     }
 
@@ -128,7 +128,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.FORBIDDEN)
                 .body(new ErrorResponse(
                         HttpStatus.FORBIDDEN.value(),
-                        "Báº¡n khÃ´ng cÃ³ quyá»n thá»±c hiá»‡n chá»©c nÄƒng nÃ y"
+                        "Bạn không có quyền thực hiện chức năng này"
                 ));
     }
 
@@ -161,7 +161,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse(
                         HttpStatus.CONFLICT.value(),
-                        "Dá»¯ liá»‡u Ä‘ang Ä‘Æ°á»£c sá»­ dá»¥ng hoáº·c vi pháº¡m rÃ ng buá»™c"
+                        "Dữ liệu đang được sử dụng hoặc vi phạm ràng buộc"
                 ));
     }
 
@@ -174,8 +174,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse(
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                        "ÄÃ£ xáº£y ra lá»—i há»‡ thá»‘ng"
+                        "Đã xảy ra lỗi hệ thống"
                 ));
     }
 }
-

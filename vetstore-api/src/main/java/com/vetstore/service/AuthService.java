@@ -72,11 +72,11 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new ConflictException("Username Ä‘Ã£ tá»“n táº¡i");
+            throw new ConflictException("Username đã tồn tại");
         }
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ConflictException("Email Ä‘Ã£ tá»“n táº¡i");
+            throw new ConflictException("Email đã tồn tại");
         }
 
         User user = new User();
@@ -93,7 +93,7 @@ public class AuthService {
         user = userRepository.save(user);
 
         Role userRole = roleRepository.findByName(Roles.USER)
-                .orElseThrow(() -> new RuntimeException("KhÃ´ng tÃ¬m tháº¥y role USER"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy role USER"));
 
         UserRole userRoleEntity = new UserRole();
         userRoleEntity.setId(new UserRoleId(user.getId(), userRole.getId()));
@@ -112,7 +112,7 @@ public class AuthService {
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
         User user = userRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("KhÃ´ng tÃ¬m tháº¥y user"));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy user"));
 
         List<String> authorities = userDetails.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         List<String> roles = authorities.stream().filter(a -> a.startsWith("ROLE_")).toList();
@@ -177,4 +177,3 @@ public class AuthService {
         return new LoginResponse(accessToken, "Bearer", user.getId(), user.getUsername(), roles, permissions);
     }
 }
-

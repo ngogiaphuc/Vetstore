@@ -48,7 +48,7 @@ export default function UserLoginPage() {
       const errorMsg =
         error.response?.data?.message ||
         (typeof error.response?.data === 'string' ? error.response.data : null) ||
-        'Tài khoản hoặc mật khẩu không chính xác!';
+        'Không thể kết nối tới máy chủ. Vui lòng kiểm tra backend và thử lại.';
 
       Swal.fire({
         icon: 'error',
