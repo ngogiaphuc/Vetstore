@@ -26,15 +26,19 @@ Tài liệu báo cáo chi tiết đầy đủ xem tại: [BAO_CAO_DO_AN_THU_Y.md
 ## 🚀 HƯỚNG DẪN KHỞI CHẠY HỆ THỐNG
 
 ### 1. Khởi chạy Backend (`vetstore-api`)
-```bash
+```powershell
 cd vetstore-api
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 
-# Chạy với MySQL (Mặc định)
-mvn spring-boot:run
-
-# HOẶC Chạy chế độ H2 In-Memory (Không cần cài MySQL, chấm bài tức thì)
-mvn spring-boot:run -Dspring-boot.run.profiles=h2
+# H2 trong bộ nhớ: dữ liệu mất khi backend dừng
+.\mvnw.cmd spring-boot:run "-Dstart-class=com.vetstore.VetStoreApiApplication" "-Dspring-boot.run.profiles=h2"
 ```
+- Dùng MySQL: cấu hình `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` rồi bỏ tùy chọn profile H2.
+- JWT secret nên được lưu an toàn và giữ ổn định giữa các lần chạy. Cấu hình riêng VNPay, Azure và email nếu cần dùng các dịch vụ đó.
 - API Base URL: `http://localhost:8080/api`
 - Swagger UI Documentation: `http://localhost:8080/swagger-ui.html`
 
