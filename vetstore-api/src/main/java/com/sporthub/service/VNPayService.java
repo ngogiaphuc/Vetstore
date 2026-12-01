@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.util.*;
+import com.sporthub.dto.notification.InvoiceNotification;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ public class VNPayService {
 
     private final AppointmentRepository appointmentRepository;
     private final PaymentRepository paymentRepository;
-    private final EmailService emailService;
+    private final NotificationServiceClient notificationServiceClient;
 
     public String createPaymentUrl(Long appointmentId, String ipAddress) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
@@ -155,12 +156,7 @@ public class VNPayService {
                     payment.setPaymentTime(LocalDateTime.now());
                     paymentRepository.save(payment);
 
-                    // Gửi email hóa đơn
-                    try {
-                        emailService.sendPaymentReceipt(payment);
-                    } catch (Exception ex) {
-                        log.warn("Không thể gửi email hóa đơn: {}", ex.getMessage());
-                    }
+                    sendInvoiceNotification(appointment, payment);
                 } else {
                     Payment payment = new Payment();
                     payment.setAppointment(appointment);
@@ -177,6 +173,30 @@ public class VNPayService {
         }
 
         return result;
+    }
+
+    private void sendInvoiceNotification(Appointment appointment, Payment payment) {
+        if (appointment.getCustomer() == null || appointment.getCustomer().getEmail() == null) {
+            return;
+        }
+        try {
+            String customerName = appointment.getCustomer().getProfile() != null
+                    ? appointment.getCustomer().getProfile().getFullName()
+                    : appointment.getCustomer().getUsername();
+            notificationServiceClient.sendInvoice(InvoiceNotification.builder()
+                    .recipientEmail(appointment.getCustomer().getEmail())
+                    .customerName(customerName)
+                    .appointmentCode(appointment.getAppointmentCode())
+                    .amount(payment.getAmount())
+                    .paymentMethod(payment.getPaymentMethod())
+                    .bankCode(payment.getBankCode())
+                    .transactionNo(payment.getTransactionNo())
+                    .paymentTime(payment.getPaymentTime())
+                    .status(payment.getStatus())
+                    .build());
+        } catch (Exception ex) {
+            log.warn("Không thể gửi yêu cầu email hóa đơn: {}", ex.getMessage());
+        }
     }
 }
 

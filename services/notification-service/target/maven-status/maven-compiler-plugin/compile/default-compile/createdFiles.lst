@@ -1,0 +1,8 @@
+com\vetcare\notification\controller\HealthController.class
+com\vetcare\notification\dto\InvoiceNotification.class
+com\vetcare\notification\dto\NotificationResponse.class
+com\vetcare\notification\dto\BookingConfirmationNotification.class
+com\vetcare\notification\controller\NotificationController.class
+com\vetcare\notification\NotificationServiceApplication.class
+com\vetcare\notification\service\EmailNotificationService.class
+com\vetcare\notification\security\InternalApiKeyFilter.class

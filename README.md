@@ -21,6 +21,12 @@ Tài liệu báo cáo chi tiết đầy đủ xem tại: [BAO_CAO_DO_AN_THU_Y.md
 - [x] **⭐ Tích hợp AI (Điểm cộng)**: Chatbot Bác sĩ Thú y AI (Google Gemini 2.5 + Expert Rule Engine) tư vấn triệu chứng nôn ói, sốt, tiêu chảy, hướng dẫn sơ cứu thú cưng 24/7.
 - [x] **⭐ Kiến trúc Microservice & Cloud (Điểm cộng)**: Docker Compose trọn gói, tài liệu hướng dẫn deploy Render / Railway / Vercel.
 
+## Notification Microservice & SMTP
+
+Hệ thống có notification-service độc lập tại cổng `4001`, giao tiếp với backend qua REST và API key nội bộ.
+Chi tiết cấu hình Gmail SMTP, Docker Compose, healthcheck và smoke test SMTP:
+[docs/MICROSERVICE_AND_SMTP_GUIDE.md](./docs/MICROSERVICE_AND_SMTP_GUIDE.md)
+
 ---
 
 ## 🚀 HƯỚNG DẪN KHỞI CHẠY HỆ THỐNG
