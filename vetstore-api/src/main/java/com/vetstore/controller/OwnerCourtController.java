@@ -36,7 +36,7 @@ public class OwnerCourtController {
 
     @GetMapping("/venues")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).CREATE_VENUE)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).CREATE_VENUE)"
     )
     public ResponseEntity<Page<VenueResponse>> getMyVenues(
 
@@ -55,7 +55,7 @@ public class OwnerCourtController {
 
     @PostMapping("/venues")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).CREATE_VENUE)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).CREATE_VENUE)"
     )
     public ResponseEntity<VenueResponse> createVenue(
             @Valid @RequestBody VenueRequest request) {
@@ -69,7 +69,7 @@ public class OwnerCourtController {
 
     @PutMapping("/venues/{id}")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).UPDATE_OWN_VENUE)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).UPDATE_OWN_VENUE)"
     )
     public ResponseEntity<VenueResponse> updateVenue(
             @PathVariable Long id,
@@ -84,7 +84,7 @@ public class OwnerCourtController {
 
     @GetMapping("/courts")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<Page<CourtResponse>> getMyCourts(
 
@@ -124,7 +124,7 @@ public class OwnerCourtController {
 
     @PostMapping("/courts")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<CourtResponse> createCourt(
             @Valid @RequestBody CourtRequest request) {
@@ -138,7 +138,7 @@ public class OwnerCourtController {
 
     @PutMapping("/courts/{id}")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<CourtResponse> updateCourt(
             @PathVariable Long id,
@@ -153,7 +153,7 @@ public class OwnerCourtController {
 
     @GetMapping("/courts/{id}/schedule")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<List<CourtScheduleResponse>> getSchedule(
             @PathVariable Long id) {
@@ -165,7 +165,7 @@ public class OwnerCourtController {
 
     @PutMapping("/courts/{id}/schedule")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<List<CourtScheduleResponse>> updateSchedule(
             @PathVariable Long id,
@@ -180,7 +180,7 @@ public class OwnerCourtController {
 
     @GetMapping("/courts/{id}/prices")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<List<CourtPriceResponse>> getPrices(
             @PathVariable Long id) {
@@ -192,7 +192,7 @@ public class OwnerCourtController {
 
     @PutMapping("/courts/{id}/prices")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).MANAGE_OWN_COURTS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).MANAGE_OWN_COURTS)"
     )
     public ResponseEntity<List<CourtPriceResponse>> updatePrices(
             @PathVariable Long id,

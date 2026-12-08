@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- `sporthub-api` is the source backend module and `sporthub-user` is the
+- `vetstore-api` is the source backend module and `vetstore-user` is the
   source React/Vite module. The untracked `vetstore-api/target` and
   `vetstore-user/node_modules` directories are preserved runtime/build output
   from the pre-existing environment and are not treated as source.
@@ -68,14 +68,14 @@ external; validation is not a substitute for merchant/provider authorization.
 Backend:
 
 ```powershell
-Set-Location sporthub-api
+Set-Location vetstore-api
 .\mvnw.cmd "-Dspring.profiles.active=h2" clean verify
 ```
 
 Frontend:
 
 ```powershell
-Set-Location sporthub-user
+Set-Location vetstore-user
 npm ci
 npm test
 npm run build
@@ -84,9 +84,9 @@ npm run build
 Containers (no containers are started by CI):
 
 ```powershell
-docker compose -f sporthub-api\docker-compose.yml config
-docker build sporthub-api
-docker build sporthub-user
+docker compose -f vetstore-api\docker-compose.yml config
+docker build vetstore-api
+docker build vetstore-user
 ```
 
 The CI workflow runs backend tests/package, frontend tests/build, container

@@ -16,7 +16,7 @@ Tài liệu báo cáo chi tiết đầy đủ xem tại: [BAO_CAO_DO_AN_THU_Y.md
 - [x] **Thanh toán trực tuyến VNPay Sandbox**: Tích hợp thuật toán HMAC-SHA512, sinh URL thanh toán an toàn, xác thực chữ ký số Return/IPN và cập nhật trạng thái `PAID`.
 - [x] **Spring Data JPA & Hibernate**: Thiết kế đầy đủ Entity: `Pet`, `Doctor`, `VetService`, `Appointment`, `MedicalRecord`, `Payment`, `VetReview`.
 - [x] **Gửi Email bằng Spring Email**: Tự động gửi email HTML xác nhận lịch hẹn và email hóa đơn thanh toán VNPay.
-- [x] **Kiến trúc phân tách chuẩn**: Dự án Backend (`sporthub-api`) + Dự án Frontend (`sporthub-user`).
+- [x] **Kiến trúc phân tách chuẩn**: Dự án Backend (`vetstore-api`) + Dự án Frontend (`vetstore-user`).
 - [x] **Giao diện hiện đại (14 màn hình)**: Trang chủ, Danh mục dịch vụ, Đặt lịch khám, Hồ sơ thú cưng, Lịch hẹn của tôi, Thanh toán VNPay, Chatbot AI Bác sĩ Thú y, Đăng nhập, Đăng ký, Profile, Dashboard Admin, Quản lý ca khám & Bệnh án, Quản lý dịch vụ, Lịch sử thanh toán.
 - [x] **⭐ Tích hợp AI (Điểm cộng)**: Chatbot Bác sĩ Thú y AI (Google Gemini 2.5 + Expert Rule Engine) tư vấn triệu chứng nôn ói, sốt, tiêu chảy, hướng dẫn sơ cứu thú cưng 24/7.
 - [x] **⭐ Kiến trúc Microservice & Cloud (Điểm cộng)**: Docker Compose trọn gói, tài liệu hướng dẫn deploy Render / Railway / Vercel.
@@ -31,26 +31,48 @@ Chi tiết cấu hình Gmail SMTP, Docker Compose, healthcheck và smoke test SM
 
 ## 🚀 HƯỚNG DẪN KHỞI CHẠY HỆ THỐNG
 
-### 1. Khởi chạy Backend (`vetstore-api`)
-```powershell
-cd vetstore-api
-$bytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+### Yêu cầu môi trường
+- **Docker** & **Docker Compose** (Docker Desktop trên Windows/macOS)
+- **Node.js** (để chạy Frontend `vetstore-user`)
 
-# H2 trong bộ nhớ: dữ liệu mất khi backend dừng
-.\mvnw.cmd spring-boot:run "-Dstart-class=com.vetstore.VetStoreApiApplication" "-Dspring-boot.run.profiles=h2"
+### 1. Khởi chạy Backend bằng Docker (`mysql`, `notification-service`, `backend`)
+Tại thư mục gốc của dự án (`VetStore-ducthanh`):
+
+```powershell
+# (Tùy chọn) Tạo file .env từ mẫu để tùy chỉnh JWT_SECRET, DB_PASSWORD, SMTP, VNPay...
+Copy-Item .env.example .env
+
+# Build và khởi chạy toàn bộ các service Backend
+docker compose up --build -d
 ```
-- Dùng MySQL: cấu hình `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` rồi bỏ tùy chọn profile H2.
-- JWT secret nên được lưu an toàn và giữ ổn định giữa các lần chạy. Cấu hình riêng VNPay, Azure và email nếu cần dùng các dịch vụ đó.
+
+Lệnh trên sẽ tự động khởi tạo 3 container theo cấu hình trong [docker-compose.yml](./docker-compose.yml):
+- **`mysql`** (`mysql:8.4`): Cơ sở dữ liệu `vetcare_db`, ánh xạ cổng `3307:3306` và lưu dữ liệu bền vững qua volume `mysql_data`.
+- **`notification-service`**: Microservice gửi thông báo/email tại cổng `4001`.
+- **`backend`** (`vetstore-api`): Spring Boot API tại cổng `8080`, tự động chờ `mysql` khỏe mạnh và kết nối sẵn với DB + Notification Service.
+
+Các lệnh Docker thường dùng:
+```powershell
+# Xem log của backend
+docker compose logs -f backend
+
+# Dừng hệ thống (giữ lại dữ liệu MySQL)
+docker compose down
+
+# Dừng hệ thống và xóa luôn dữ liệu MySQL (reset DB)
+docker compose down -v
+```
+
 - API Base URL: `http://localhost:8080/api`
 - Swagger UI Documentation: `http://localhost:8080/swagger-ui.html`
+- Notification Service Health: `http://localhost:4001/health`
 
 ### 2. Khởi chạy Frontend (`vetstore-user`)
 ```bash
 cd vetstore-user
+
+# Cài đặt dependencies (chỉ cần chạy lần đầu)
+npm install
 
 # Khởi chạy server phát triển
 npm run dev

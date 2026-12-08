@@ -15,15 +15,15 @@ public class OpenApiConfig {
     private static final String SECURITY_SCHEME_NAME = "Bearer Authentication";
 
     @Bean
-    public OpenAPI sportHubOpenAPI() {
+    public OpenAPI vetStoreOpenAPI() {
 
         return new OpenAPI()
 
                 .info(
                         new Info()
-                                .title("SportHub API")
+                                .title("VetStore API")
                                 .description(
-                                        "API documentation for SportHub J2EE Backend"
+                                        "API documentation for VetStore J2EE Backend"
                                 )
                                 .version("1.0.0")
                 )

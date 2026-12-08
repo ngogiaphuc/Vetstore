@@ -12,7 +12,7 @@
 | **3** | **Thanh toán online VNPay hoặc MoMo** | Tích hợp **Cổng thanh toán điện tử VNPay Sandbox** chuẩn thuật toán mã hóa `HMAC-SHA512`, xử lý URL thanh toán an toàn, xác thực checksum và xử lý Return URL cập nhật trạng thái đơn sang `PAID`. | ✅ **100%** |
 | **4** | **Làm việc với DB qua Spring Data JPA** | Toàn bộ các Entity nghiệp vụ Thú y (`Pet`, `Doctor`, `VetService`, `Appointment`, `MedicalRecord`, `Payment`, `VetReview`, `User`) được ánh xạ bằng Hibernate JPA, quan hệ 1-1, 1-N, N-N, Indexing và truy vấn linh hoạt. | ✅ **100%** |
 | **5** | **Gửi email bằng Spring Email** | Sử dụng `spring-boot-starter-mail` (JavaMailSender) gửi email HTML chuyên nghiệp:<br>• Email xác nhận đặt lịch khám kèm mã lịch hẹn.<br>• Email hóa đơn điện tử sau khi thanh toán thành công qua VNPay. | ✅ **100%** |
-| **6** | **Tổ chức dự án: Frontend + Backend** | Kiến trúc phân tách hoàn toàn:<br>• **Backend**: `sporthub-api` (Spring Boot 3, Java 21, RESTful API).<br>• **Frontend**: `sporthub-user` (React 19, Vite, Tailwind CSS, Axios). | ✅ **100%** |
+| **6** | **Tổ chức dự án: Frontend + Backend** | Kiến trúc phân tách hoàn toàn:<br>• **Backend**: `vetstore-api` (Spring Boot 3, Java 21, RESTful API).<br>• **Frontend**: `vetstore-user` (React 19, Vite, Tailwind CSS, Axios). | ✅ **100%** |
 | **7** | **Giao diện dễ nhìn (≥ 10 màn hình)** | Hệ thống giao diện hiện đại, responsive, hỗ trợ Dark/Light mode với **14 màn hình hoàn chỉnh**: Trang chủ, Danh mục dịch vụ, Đặt lịch khám, Hồ sơ thú cưng, Lịch hẹn của tôi, Kết quả thanh toán VNPay, Chatbot Bác sĩ AI, Đăng nhập, Đăng ký, Hồ sơ cá nhân, Đổi mật khẩu, Dashboard Admin, Quản lý ca khám & Bệnh án, Quản lý dịch vụ, Lịch sử thanh toán. | ✅ **Vượt tiêu chuẩn (14 màn hình)** |
 | **8** | **Source code tổ chức tốt** | Cấu trúc Clean Multi-tier Architecture (Controller - Service - Repository - Entity - DTO - Exception Handling - Security Filters - Swagger OpenAPI 3.0). | ✅ **100%** |
 | **9** | **Báo cáo đầy đủ** | Tài liệu báo cáo hoàn chỉnh từ Phân tích yêu cầu, Biểu đồ Use Case, ERD, Kiến trúc hệ thống đến Hướng dẫn vận hành. | ✅ **100%** |
@@ -371,10 +371,10 @@ erDiagram
 - **Node.js**: v18+ hoặc v20+ (kèm npm).
 - **Cơ sở dữ liệu**: MySQL 8.0+ (Hệ thống có sẵn profile H2 In-Memory fallback nếu chưa cài MySQL).
 
-### 6.2 Hướng dẫn khởi chạy Backend (`sporthub-api`)
+### 6.2 Hướng dẫn khởi chạy Backend (`vetstore-api`)
 ```bash
 # Di chuyển vào thư mục backend
-cd sporthub-api
+cd vetstore-api
 
 # Chạy ứng dụng với cấu hình MySQL mặc định
 mvn spring-boot:run
@@ -385,10 +385,10 @@ mvn spring-boot:run -Dspring-boot.run.profiles=h2
 - API chạy tại: `http://localhost:8080`
 - Swagger UI tài liệu API: `http://localhost:8080/swagger-ui.html`
 
-### 6.3 Hướng dẫn khởi chạy Frontend (`sporthub-user`)
+### 6.3 Hướng dẫn khởi chạy Frontend (`vetstore-user`)
 ```bash
 # Di chuyển vào thư mục frontend
-cd sporthub-user
+cd vetstore-user
 
 # Cài đặt thư viện (nếu cần)
 npm install

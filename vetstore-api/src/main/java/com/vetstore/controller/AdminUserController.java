@@ -20,7 +20,7 @@ public class AdminUserController {
 
     @GetMapping
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).VIEW_USERS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).VIEW_USERS)"
     )
     public ResponseEntity<Page<UserResponse>> getUsers(
 
@@ -44,7 +44,7 @@ public class AdminUserController {
 
     @GetMapping("/{id}")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).VIEW_USERS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).VIEW_USERS)"
     )
     public ResponseEntity<UserResponse> getUserById(
             @PathVariable Long id) {
@@ -56,7 +56,7 @@ public class AdminUserController {
 
     @PutMapping("/{id}/status")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).UPDATE_USER_STATUS)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).UPDATE_USER_STATUS)"
     )
     public ResponseEntity<UserResponse> updateStatus(
 
@@ -75,7 +75,7 @@ public class AdminUserController {
 
     @PutMapping("/{id}/roles")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).UPDATE_USER_ROLES)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).UPDATE_USER_ROLES)"
     )
     public ResponseEntity<UserResponse> updateRoles(
             @PathVariable Long id,

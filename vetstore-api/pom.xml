@@ -8,10 +8,10 @@
 		<version>3.2.5</version>
 		<relativePath/>
 	</parent>
-	<groupId>com.sporthub</groupId>
-	<artifactId>sporthub-api</artifactId>
+	<groupId>com.vetstore</groupId>
+	<artifactId>vetstore-api</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>vethub-api</name>
+	<name>vetstore-api</name>
 	<description>VetCare - Veterinary Clinic Management &amp; Booking System</description>
 	<properties>
 		<java.version>21</java.version>

@@ -29,7 +29,7 @@ public class AdminSportController {
     // =========================
     @PostMapping
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).CREATE_SPORT)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).CREATE_SPORT)"
     )
     public ResponseEntity<SportResponse>
     createSport(
@@ -49,7 +49,7 @@ public class AdminSportController {
     // =========================
     @PutMapping("/{id}")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).UPDATE_SPORT)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).UPDATE_SPORT)"
     )
     public ResponseEntity<SportResponse>
     updateSport(
@@ -72,7 +72,7 @@ public class AdminSportController {
         )
         @PreAuthorize(
                 "hasAuthority("
-                + "T(com.sporthub.constant.Permissions)"
+                + "T(com.vetstore.constant.Permissions)"
                 + ".UPDATE_SPORT)"
         )
         public ResponseEntity<SportResponse> updateIcon(
@@ -93,7 +93,7 @@ public class AdminSportController {
     // =========================
     @DeleteMapping("/{id}")
     @PreAuthorize(
-        "hasAuthority(T(com.sporthub.constant.Permissions).DELETE_SPORT)"
+        "hasAuthority(T(com.vetstore.constant.Permissions).DELETE_SPORT)"
     )
     public ResponseEntity<Map<String, String>>
     deleteSport(
