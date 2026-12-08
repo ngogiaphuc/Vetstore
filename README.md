@@ -16,7 +16,7 @@ Tài liệu báo cáo chi tiết đầy đủ xem tại: [BAO_CAO_DO_AN_THU_Y.md
 - [x] **Thanh toán trực tuyến VNPay Sandbox**: Tích hợp thuật toán HMAC-SHA512, sinh URL thanh toán an toàn, xác thực chữ ký số Return/IPN và cập nhật trạng thái `PAID`.
 - [x] **Spring Data JPA & Hibernate**: Thiết kế đầy đủ Entity: `Pet`, `Doctor`, `VetService`, `Appointment`, `MedicalRecord`, `Payment`, `VetReview`.
 - [x] **Gửi Email bằng Spring Email**: Tự động gửi email HTML xác nhận lịch hẹn và email hóa đơn thanh toán VNPay.
-- [x] **Kiến trúc phân tách chuẩn**: Dự án Backend (`sporthub-api`) + Dự án Frontend (`sporthub-user`).
+- [x] **Kiến trúc phân tách chuẩn**: Dự án Backend (`vetstore-api`) + Dự án Frontend (`vetstore-user`).
 - [x] **Giao diện hiện đại (14 màn hình)**: Trang chủ, Danh mục dịch vụ, Đặt lịch khám, Hồ sơ thú cưng, Lịch hẹn của tôi, Thanh toán VNPay, Chatbot AI Bác sĩ Thú y, Đăng nhập, Đăng ký, Profile, Dashboard Admin, Quản lý ca khám & Bệnh án, Quản lý dịch vụ, Lịch sử thanh toán.
 - [x] **⭐ Tích hợp AI (Điểm cộng)**: Chatbot Bác sĩ Thú y AI (Google Gemini 2.5 + Expert Rule Engine) tư vấn triệu chứng nôn ói, sốt, tiêu chảy, hướng dẫn sơ cứu thú cưng 24/7.
 - [x] **⭐ Kiến trúc Microservice & Cloud (Điểm cộng)**: Docker Compose trọn gói, tài liệu hướng dẫn deploy Render / Railway / Vercel.
