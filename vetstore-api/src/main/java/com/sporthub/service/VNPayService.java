@@ -1,5 +1,6 @@
 package com.sporthub.service;
 
+import com.sporthub.dto.notification.InvoiceNotification;
 import com.sporthub.entity.Appointment;
 import com.sporthub.entity.Payment;
 import com.sporthub.repository.AppointmentRepository;
@@ -35,7 +36,7 @@ public class VNPayService {
 
     private final AppointmentRepository appointmentRepository;
     private final PaymentRepository paymentRepository;
-    private final EmailService emailService;
+    private final NotificationServiceClient notificationServiceClient;
 
     /**
      * Kết quả xử lý một callback từ VNPay.
@@ -183,9 +184,9 @@ public class VNPayService {
             appointmentRepository.save(appointment);
 
             try {
-                emailService.sendPaymentReceipt(payment);
+                sendInvoiceNotification(appointment, payment);
             } catch (Exception ex) {
-                log.warn("Không thể gửi email hóa đơn: {}", ex.getMessage());
+                log.warn("Không thể gửi yêu cầu email hóa đơn: {}", ex.getMessage());
             }
         }
 
@@ -219,7 +220,32 @@ public class VNPayService {
             result.put("appointmentCode", code);
             result.put("amount", amount != null ? amount : BigDecimal.ZERO);
         }
+
         return result;
+    }
+
+    private void sendInvoiceNotification(Appointment appointment, Payment payment) {
+        if (appointment.getCustomer() == null || appointment.getCustomer().getEmail() == null) {
+            return;
+        }
+        try {
+            String customerName = appointment.getCustomer().getProfile() != null
+                    ? appointment.getCustomer().getProfile().getFullName()
+                    : appointment.getCustomer().getUsername();
+            notificationServiceClient.sendInvoice(InvoiceNotification.builder()
+                    .recipientEmail(appointment.getCustomer().getEmail())
+                    .customerName(customerName)
+                    .appointmentCode(appointment.getAppointmentCode())
+                    .amount(payment.getAmount())
+                    .paymentMethod(payment.getPaymentMethod())
+                    .bankCode(payment.getBankCode())
+                    .transactionNo(payment.getTransactionNo())
+                    .paymentTime(payment.getPaymentTime())
+                    .status(payment.getStatus())
+                    .build());
+        } catch (Exception ex) {
+            log.warn("Không thể gửi yêu cầu email hóa đơn: {}", ex.getMessage());
+        }
     }
 
     private BigDecimal parseAmount(String vnpAmount) {

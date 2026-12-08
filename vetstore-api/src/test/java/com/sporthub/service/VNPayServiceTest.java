@@ -2,6 +2,7 @@ package com.sporthub.service;
 
 import com.sporthub.entity.Appointment;
 import com.sporthub.entity.Payment;
+import com.sporthub.entity.User;
 import com.sporthub.repository.AppointmentRepository;
 import com.sporthub.repository.PaymentRepository;
 import com.sporthub.service.VNPayService.VNPayOutcome;
@@ -35,7 +36,7 @@ class VNPayServiceTest {
     @Mock
     private PaymentRepository paymentRepository;
     @Mock
-    private EmailService emailService;
+    private NotificationServiceClient notificationServiceClient;
 
     @InjectMocks
     private VNPayService vnPayService;
@@ -50,6 +51,10 @@ class VNPayServiceTest {
         Appointment appointment = new Appointment();
         appointment.setAppointmentCode("APT001");
         appointment.setTotalAmount(new BigDecimal(total));
+        User customer = new User();
+        customer.setUsername("customer");
+        customer.setEmail("customer@example.com");
+        appointment.setCustomer(customer);
 
         Payment payment = new Payment();
         payment.setAppointment(appointment);
@@ -84,7 +89,7 @@ class VNPayServiceTest {
         assertEquals("97", outcome.rspCode());
         assertFalse(outcome.validSignature());
         assertFalse(outcome.paid());
-        verifyNoInteractions(paymentRepository, appointmentRepository, emailService);
+        verifyNoInteractions(paymentRepository, appointmentRepository, notificationServiceClient);
     }
 
     @Test
@@ -108,7 +113,7 @@ class VNPayServiceTest {
         assertEquals("04", outcome.rspCode());
         assertEquals("PENDING", payment.getStatus());
         verify(paymentRepository, never()).save(any());
-        verifyNoInteractions(emailService);
+        verifyNoInteractions(notificationServiceClient);
     }
 
     @Test
@@ -127,7 +132,7 @@ class VNPayServiceTest {
         assertEquals("CONFIRMED", payment.getAppointment().getStatus());
         verify(paymentRepository).save(payment);
         verify(appointmentRepository).save(payment.getAppointment());
-        verify(emailService).sendPaymentReceipt(payment);
+        verify(notificationServiceClient).sendInvoice(any());
     }
 
     @Test
@@ -144,7 +149,7 @@ class VNPayServiceTest {
         assertEquals("UNPAID", payment.getAppointment().getPaymentStatus());
         assertEquals("PENDING", payment.getAppointment().getStatus());
         verify(appointmentRepository, never()).save(any());
-        verify(emailService, never()).sendPaymentReceipt(any());
+        verifyNoInteractions(notificationServiceClient);
     }
 
     @Test
@@ -160,7 +165,7 @@ class VNPayServiceTest {
         assertEquals("02", second.rspCode());
         assertTrue(second.paid()); // trang kết quả vẫn báo thành công
         verify(paymentRepository, times(1)).save(any());
-        verify(emailService, times(1)).sendPaymentReceipt(any());
+        verify(notificationServiceClient, times(1)).sendInvoice(any());
     }
 
     @Test

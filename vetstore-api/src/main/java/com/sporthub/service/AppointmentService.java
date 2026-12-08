@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import com.sporthub.dto.notification.BookingConfirmationNotification;
 
 @Service
 @RequiredArgsConstructor
@@ -26,7 +27,7 @@ public class AppointmentService {
     private final PetRepository petRepository;
     private final VetServiceRepository vetServiceRepository;
     private final DoctorRepository doctorRepository;
-    private final EmailService emailService;
+    private final NotificationServiceClient notificationServiceClient;
 
     @Transactional
     public AppointmentResponse createAppointment(AppointmentRequest request, Long userId) {
@@ -69,14 +70,34 @@ public class AppointmentService {
 
         appointment = appointmentRepository.save(appointment);
 
-        // Gửi email xác nhận
-        try {
-            emailService.sendAppointmentConfirmation(appointment);
-        } catch (Exception ex) {
-            log.warn("Không thể gửi email xác nhận: {}", ex.getMessage());
-        }
+        sendBookingNotification(appointment);
 
         return mapToResponse(appointment);
+    }
+
+    private void sendBookingNotification(Appointment appointment) {
+        if (appointment.getCustomer() == null || appointment.getCustomer().getEmail() == null) {
+            return;
+        }
+        try {
+            String customerName = appointment.getCustomer().getProfile() != null
+                    ? appointment.getCustomer().getProfile().getFullName()
+                    : appointment.getCustomer().getUsername();
+            notificationServiceClient.sendBookingConfirmation(BookingConfirmationNotification.builder()
+                    .recipientEmail(appointment.getCustomer().getEmail())
+                    .customerName(customerName)
+                    .appointmentCode(appointment.getAppointmentCode())
+                    .petName(appointment.getPet() != null ? appointment.getPet().getName() : "Thú cưng")
+                    .serviceName(appointment.getService() != null ? appointment.getService().getName() : "Khám thú y")
+                    .doctorName(appointment.getDoctor() != null ? appointment.getDoctor().getFullName() : "Chưa chỉ định")
+                    .appointmentDate(appointment.getAppointmentDate())
+                    .appointmentTime(appointment.getAppointmentTime())
+                    .totalAmount(appointment.getTotalAmount())
+                    .paymentStatus(appointment.getPaymentStatus())
+                    .build());
+        } catch (Exception ex) {
+            log.warn("Không thể gửi yêu cầu email xác nhận lịch hẹn: {}", ex.getMessage());
+        }
     }
 
     public List<AppointmentResponse> getAppointmentsByUser(Long userId) {
