@@ -81,7 +81,8 @@ public class SecurityConfig {
                         // AI Consultation & VNPay Return Callback
                         .requestMatchers(
                                 "/api/ai/consultation",
-                                "/api/payments/vnpay-return"
+                                "/api/payments/vnpay-return",
+                                "/api/payments/vnpay-ipn"
                         ).permitAll()
 
                         // Public GET endpoints for Vet Services & Doctors

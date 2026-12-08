@@ -5,7 +5,6 @@ import com.sporthub.entity.Payment;
 import com.sporthub.repository.AppointmentRepository;
 import com.sporthub.repository.PaymentRepository;
 import com.sporthub.util.VNPayUtil;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,8 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -40,11 +37,40 @@ public class VNPayService {
     private final PaymentRepository paymentRepository;
     private final EmailService emailService;
 
+    /**
+     * Kết quả xử lý một callback từ VNPay.
+     *
+     * @param rspCode        mã trả cho VNPay (00, 01, 02, 04, 97, 99)
+     * @param message        thông điệp trả cho VNPay
+     * @param validSignature chữ ký hợp lệ hay không
+     * @param paid           giao dịch này đã thanh toán thành công (đã ghi nhận SUCCESS)
+     * @param payment        bản ghi thanh toán tìm được (có thể null)
+     */
+    public record VNPayOutcome(String rspCode, String message, boolean validSignature,
+                               boolean paid, Payment payment) {}
+
+    // =====================================================================
+    // 1. Tạo URL thanh toán + ghi nhận giao dịch PENDING
+    // =====================================================================
+    @Transactional
     public String createPaymentUrl(Long appointmentId, String ipAddress) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch hẹn ID: " + appointmentId));
 
-        long amount = appointment.getTotalAmount().multiply(BigDecimal.valueOf(100)).longValue();
+        if ("PAID".equals(appointment.getPaymentStatus())) {
+            throw new IllegalStateException("Lịch hẹn này đã được thanh toán");
+        }
+        if ("CANCELLED".equals(appointment.getStatus())) {
+            throw new IllegalStateException("Lịch hẹn đã bị hủy, không thể thanh toán");
+        }
+        BigDecimal total = appointment.getTotalAmount();
+        if (total == null || total.signum() <= 0) {
+            throw new IllegalStateException("Số tiền thanh toán không hợp lệ");
+        }
+
+        long amount = total.multiply(BigDecimal.valueOf(100)).longValue();
+        String txnRef = appointment.getAppointmentCode() + "_" + System.currentTimeMillis();
+        String orderInfo = "Thanh toan lich kham thu y " + appointment.getAppointmentCode();
 
         Map<String, String> vnpParams = new HashMap<>();
         vnpParams.put("vnp_Version", "2.1.0");
@@ -52,131 +78,158 @@ public class VNPayService {
         vnpParams.put("vnp_TmnCode", vnpTmnCode);
         vnpParams.put("vnp_Amount", String.valueOf(amount));
         vnpParams.put("vnp_CurrCode", "VND");
-        vnpParams.put("vnp_TxnRef", appointment.getAppointmentCode() + "_" + System.currentTimeMillis());
-        vnpParams.put("vnp_OrderInfo", "Thanh toan lich kham thu y " + appointment.getAppointmentCode());
+        vnpParams.put("vnp_TxnRef", txnRef);
+        vnpParams.put("vnp_OrderInfo", orderInfo);
         vnpParams.put("vnp_OrderType", "other");
         vnpParams.put("vnp_Locale", "vn");
         vnpParams.put("vnp_ReturnUrl", vnpReturnUrl);
         vnpParams.put("vnp_IpAddr", (ipAddress != null && !ipAddress.isBlank()) ? ipAddress : "127.0.0.1");
 
-        Calendar cld = Calendar.getInstance(TimeZone.getTimeZone("Etc/GMT+7"));
+        // VNPay dùng giờ Việt Nam (GMT+7). Lưu ý "Etc/GMT+7" thực ra là UTC-7 nên không dùng.
+        Calendar cld = Calendar.getInstance(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMddHHmmss");
-        String vnpCreateDate = formatter.format(cld.getTime());
-        vnpParams.put("vnp_CreateDate", vnpCreateDate);
-
+        formatter.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+        vnpParams.put("vnp_CreateDate", formatter.format(cld.getTime()));
         cld.add(Calendar.MINUTE, 15);
-        String vnpExpireDate = formatter.format(cld.getTime());
-        vnpParams.put("vnp_ExpireDate", vnpExpireDate);
+        vnpParams.put("vnp_ExpireDate", formatter.format(cld.getTime()));
 
-        List<String> fieldNames = new ArrayList<>(vnpParams.keySet());
-        Collections.sort(fieldNames);
-        StringBuilder hashData = new StringBuilder();
-        StringBuilder query = new StringBuilder();
+        // Ghi nhận giao dịch PENDING để callback sau này đối chiếu
+        Payment pending = new Payment();
+        pending.setAppointment(appointment);
+        pending.setAmount(total);
+        pending.setPaymentMethod("VNPAY");
+        pending.setTxnRef(txnRef);
+        pending.setOrderInfo(orderInfo);
+        pending.setStatus("PENDING");
+        pending.setPaymentTime(LocalDateTime.now());
+        paymentRepository.save(pending);
 
-        Iterator<String> itr = fieldNames.iterator();
-        while (itr.hasNext()) {
-            String fieldName = itr.next();
-            String fieldValue = vnpParams.get(fieldName);
-            if ((fieldValue != null) && (fieldValue.length() > 0)) {
-                // Build hash data
-                hashData.append(fieldName);
-                hashData.append('=');
-                hashData.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
-                // Build query
-                query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII));
-                query.append('=');
-                query.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
-                if (itr.hasNext()) {
-                    query.append('&');
-                    hashData.append('&');
-                }
+        String secureHash = VNPayUtil.hashAllFields(vnpParams, vnpHashSecret);
+        return vnpPayUrl + "?" + VNPayUtil.buildQuery(vnpParams) + "&vnp_SecureHash=" + secureHash;
+    }
+
+    // =====================================================================
+    // 2. Xử lý callback (dùng chung cho Return URL và IPN)
+    // =====================================================================
+    @Transactional
+    public VNPayOutcome confirmPayment(Map<String, String> params) {
+        // (1) Chữ ký
+        if (!VNPayUtil.verifySignature(params, vnpHashSecret)) {
+            log.warn("VNPay: sai chữ ký, txnRef={}", params.get("vnp_TxnRef"));
+            return new VNPayOutcome("97", "Invalid signature", false, false, null);
+        }
+
+        // (2) Tìm giao dịch (khóa dòng để tránh xử lý song song)
+        String txnRef = params.get("vnp_TxnRef");
+        if (txnRef == null || txnRef.isBlank()) {
+            return new VNPayOutcome("01", "Order not found", true, false, null);
+        }
+        Payment payment = paymentRepository.findByTxnRefForUpdate(txnRef).orElse(null);
+        if (payment == null) {
+            log.warn("VNPay: không tìm thấy giao dịch txnRef={}", txnRef);
+            return new VNPayOutcome("01", "Order not found", true, false, null);
+        }
+
+        // (3) Merchant code
+        if (!vnpTmnCode.equals(params.get("vnp_TmnCode"))) {
+            log.warn("VNPay: sai TmnCode, txnRef={}", txnRef);
+            return new VNPayOutcome("99", "Invalid merchant", true, false, payment);
+        }
+
+        // (4) Số tiền phải khớp cả giao dịch lẫn lịch hẹn
+        BigDecimal paidAmount = parseAmount(params.get("vnp_Amount"));
+        Appointment appointment = payment.getAppointment();
+        if (paidAmount == null
+                || payment.getAmount().compareTo(paidAmount) != 0
+                || appointment.getTotalAmount().compareTo(paidAmount) != 0) {
+            log.warn("VNPay: số tiền không khớp, txnRef={}, vnp_Amount={}", txnRef, params.get("vnp_Amount"));
+            return new VNPayOutcome("04", "Invalid amount", true, false, payment);
+        }
+
+        // (5) Chống xử lý trùng: chỉ giao dịch PENDING mới được cập nhật
+        if (!"PENDING".equals(payment.getStatus())) {
+            return new VNPayOutcome("02", "Order already confirmed", true,
+                    "SUCCESS".equals(payment.getStatus()), payment);
+        }
+
+        String transactionNo = params.get("vnp_TransactionNo");
+        String transactionStatus = params.get("vnp_TransactionStatus");
+        boolean success = "00".equals(params.get("vnp_ResponseCode"))
+                && (transactionStatus == null || "00".equals(transactionStatus));
+
+        // Mã giao dịch VNPay đã được ghi nhận thành công ở bản ghi khác -> trùng
+        if (success && transactionNo != null
+                && paymentRepository.existsByTransactionNoAndStatus(transactionNo, "SUCCESS")) {
+            log.warn("VNPay: mã giao dịch trùng transactionNo={}", transactionNo);
+            return new VNPayOutcome("02", "Order already confirmed", true, false, payment);
+        }
+
+        // (6) Cập nhật kết quả
+        payment.setTransactionNo(transactionNo);
+        payment.setBankCode(params.get("vnp_BankCode"));
+        payment.setStatus(success ? "SUCCESS" : "FAILED");
+        payment.setPaymentTime(LocalDateTime.now());
+        paymentRepository.save(payment);
+
+        if (success) {
+            if ("PAID".equals(appointment.getPaymentStatus())) {
+                log.warn("VNPay: lịch hẹn {} đã PAID trước đó nhưng nhận thêm giao dịch {}",
+                        appointment.getAppointmentCode(), txnRef);
+            }
+            appointment.setPaymentStatus("PAID");
+            if ("PENDING".equals(appointment.getStatus())) {
+                appointment.setStatus("CONFIRMED");
+            }
+            appointmentRepository.save(appointment);
+
+            try {
+                emailService.sendPaymentReceipt(payment);
+            } catch (Exception ex) {
+                log.warn("Không thể gửi email hóa đơn: {}", ex.getMessage());
             }
         }
 
-        String queryUrl = query.toString();
-        String vnpSecureHash = VNPayUtil.hmacSHA512(vnpHashSecret, hashData.toString());
-        queryUrl += "&vnp_SecureHash=" + vnpSecureHash;
-
-        return vnpPayUrl + "?" + queryUrl;
+        // RspCode 00 = merchant đã ghi nhận kết quả (kể cả khi khách hủy/thất bại)
+        return new VNPayOutcome("00", "Confirm Success", true, success, payment);
     }
 
+    // =====================================================================
+    // 3. Return URL: trả dữ liệu cho frontend hiển thị
+    // =====================================================================
     @Transactional
     public Map<String, Object> processReturn(Map<String, String> params) {
+        VNPayOutcome outcome = confirmPayment(params);
+
         Map<String, Object> result = new HashMap<>();
-        String vnpSecureHash = params.get("vnp_SecureHash");
+        result.put("isValid", outcome.validSignature());
+        result.put("isSuccess", outcome.paid());
+        result.put("rspCode", outcome.rspCode());
+        result.put("message", outcome.message());
+        result.put("responseCode", params.get("vnp_ResponseCode"));
+        result.put("transactionNo", params.get("vnp_TransactionNo"));
+        result.put("bankCode", params.get("vnp_BankCode"));
 
-        Map<String, String> fields = new HashMap<>(params);
-        fields.remove("vnp_SecureHashType");
-        fields.remove("vnp_SecureHash");
-
-        String signValue = VNPayUtil.hashAllFields(fields, vnpHashSecret);
-        boolean isValidChecksum = signValue.equalsIgnoreCase(vnpSecureHash);
-
-        String responseCode = params.get("vnp_ResponseCode");
-        String txnRef = params.get("vnp_TxnRef");
-        String amountStr = params.get("vnp_Amount");
-        String transactionNo = params.get("vnp_TransactionNo");
-        String bankCode = params.get("vnp_BankCode");
-        String orderInfo = params.get("vnp_OrderInfo");
-
-        String appointmentCode = (txnRef != null && txnRef.contains("_"))
-                ? txnRef.split("_")[0]
-                : txnRef;
-
-        BigDecimal amount = (amountStr != null)
-                ? new BigDecimal(amountStr).divide(BigDecimal.valueOf(100))
-                : BigDecimal.ZERO;
-
-        boolean isSuccess = "00".equals(responseCode);
-
-        result.put("isValid", isValidChecksum);
-        result.put("isSuccess", isSuccess);
-        result.put("appointmentCode", appointmentCode);
-        result.put("amount", amount);
-        result.put("transactionNo", transactionNo);
-        result.put("bankCode", bankCode);
-        result.put("responseCode", responseCode);
-
-        if (appointmentCode != null) {
-            appointmentRepository.findByAppointmentCode(appointmentCode).ifPresent(appointment -> {
-                if (isSuccess) {
-                    appointment.setPaymentStatus("PAID");
-                    appointment.setStatus("CONFIRMED");
-                    appointmentRepository.save(appointment);
-
-                    Payment payment = new Payment();
-                    payment.setAppointment(appointment);
-                    payment.setAmount(amount);
-                    payment.setPaymentMethod("VNPAY");
-                    payment.setTransactionNo(transactionNo);
-                    payment.setBankCode(bankCode);
-                    payment.setOrderInfo(orderInfo);
-                    payment.setStatus("SUCCESS");
-                    payment.setPaymentTime(LocalDateTime.now());
-                    paymentRepository.save(payment);
-
-                    // Gửi email hóa đơn
-                    try {
-                        emailService.sendPaymentReceipt(payment);
-                    } catch (Exception ex) {
-                        log.warn("Không thể gửi email hóa đơn: {}", ex.getMessage());
-                    }
-                } else {
-                    Payment payment = new Payment();
-                    payment.setAppointment(appointment);
-                    payment.setAmount(amount);
-                    payment.setPaymentMethod("VNPAY");
-                    payment.setTransactionNo(transactionNo);
-                    payment.setBankCode(bankCode);
-                    payment.setOrderInfo(orderInfo);
-                    payment.setStatus("FAILED");
-                    payment.setPaymentTime(LocalDateTime.now());
-                    paymentRepository.save(payment);
-                }
-            });
+        if (outcome.payment() != null) {
+            result.put("appointmentCode", outcome.payment().getAppointment().getAppointmentCode());
+            result.put("amount", outcome.payment().getAmount());
+        } else {
+            String txnRef = params.get("vnp_TxnRef");
+            String code = (txnRef != null && txnRef.contains("_")) ? txnRef.split("_")[0] : txnRef;
+            BigDecimal amount = parseAmount(params.get("vnp_Amount"));
+            result.put("appointmentCode", code);
+            result.put("amount", amount != null ? amount : BigDecimal.ZERO);
         }
-
         return result;
     }
-}
 
+    private BigDecimal parseAmount(String vnpAmount) {
+        if (vnpAmount == null || vnpAmount.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(vnpAmount).divide(BigDecimal.valueOf(100));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}

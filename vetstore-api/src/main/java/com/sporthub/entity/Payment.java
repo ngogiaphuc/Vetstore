@@ -29,6 +29,10 @@ public class Payment {
     @Column(name = "payment_method", nullable = false, length = 30)
     private String paymentMethod = "VNPAY"; // VNPAY, CASH
 
+    /** Mã tham chiếu mình tự sinh khi tạo URL (vnp_TxnRef), mỗi lần thanh toán là duy nhất. */
+    @Column(name = "txn_ref", length = 100, unique = true)
+    private String txnRef;
+
     @Column(name = "transaction_no", length = 100)
     private String transactionNo; // Mã GD của VNPay (vnp_TransactionNo)
 
@@ -44,4 +48,3 @@ public class Payment {
     @Column(name = "payment_time")
     private LocalDateTime paymentTime = LocalDateTime.now();
 }
-
